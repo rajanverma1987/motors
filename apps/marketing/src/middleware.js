@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { checkFloodLimit } from "@/lib/rate-limit";
-import { evaluateBotRequest, isListingDataPath, LISTING_PATH_FLOOD_LIMIT } from "@/lib/bot-guard";
+import {
+  CRAWLER_FLOOD_LIMIT,
+  evaluateBotRequest,
+  isAllowedCrawler,
+  isListingDataPath,
+  LISTING_PATH_FLOOD_LIMIT,
+} from "@/lib/bot-guard";
 
 function hostAllowedEdge(hostHeader) {
   const raw = process.env.ALLOWED_HOSTS || "";
@@ -20,7 +26,8 @@ export async function middleware(request) {
   const { pathname } = request.nextUrl;
 
   // Scrapers first: cheapest check, and it keeps them out of the rate-limit store.
-  const bot = evaluateBotRequest(request.headers.get("user-agent"), pathname);
+  const userAgent = request.headers.get("user-agent");
+  const bot = evaluateBotRequest(userAgent, pathname);
   if (bot.blocked) {
     return new NextResponse("Forbidden", {
       status: 403,
@@ -29,8 +36,14 @@ export async function middleware(request) {
   }
 
   // Listing data gets a tighter per-IP ceiling than the rest of the site.
+  // Search crawlers get a much higher ceiling: throttling them with 429s slows indexing.
+  const crawler = isAllowedCrawler(userAgent);
+
   if (isListingDataPath(pathname)) {
-    const listingFlood = await checkFloodLimit(request, LISTING_PATH_FLOOD_LIMIT);
+    const listingFlood = await checkFloodLimit(
+      request,
+      crawler ? CRAWLER_FLOOD_LIMIT : LISTING_PATH_FLOOD_LIMIT
+    );
     if (!listingFlood.allowed) {
       return new NextResponse("Too many requests. Try again in a minute.", {
         status: 429,
@@ -39,7 +52,7 @@ export async function middleware(request) {
     }
   }
 
-  const flood = await checkFloodLimit(request, 240);
+  const flood = await checkFloodLimit(request, crawler ? Math.max(CRAWLER_FLOOD_LIMIT, 240) : 240);
   if (!flood.allowed) {
     return new NextResponse("Too many requests. Try again in a minute.", {
       status: 429,

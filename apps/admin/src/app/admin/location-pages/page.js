@@ -13,8 +13,9 @@ import { useToast } from "@/components/toast-provider";
 import { useConfirm } from "@/components/confirm-provider";
 import { useAdminTableSort } from "@/hooks/use-admin-table-sort";
 import { appendAdminSortParams } from "@/lib/admin-table-sort";
+import { getMarketingSiteUrl } from "@/lib/public-site-url";
 
-const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+const baseUrl = getMarketingSiteUrl();
 const LOCATION_PAGE_PATH = "/motor-repair-shop";
 const FORM_ID = "admin-location-page-form";
 
