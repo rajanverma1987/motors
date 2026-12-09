@@ -43,7 +43,7 @@ export async function middleware(request) {
 
   // Scrapers first: cheapest check, and it keeps them out of the rate-limit store.
   const userAgent = request.headers.get("user-agent");
-  const bot = evaluateBotRequest(userAgent, pathname);
+  const bot = evaluateBotRequest(request.headers, pathname);
   if (bot.blocked) {
     return new NextResponse("Forbidden", {
       status: 403,

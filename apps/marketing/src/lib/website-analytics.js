@@ -63,22 +63,112 @@ export function gaDisableKey() {
 const BOT_UA =
   /bot|crawl|spider|slurp|headless|phantomjs|puppeteer|playwright|selenium|webdriver|lighthouse|pagespeed|gtmetrix|pingdom|uptimerobot|statuscake|semrush|ahrefs|mj12|dotbot|petalbot|bytespider|gptbot|claudebot|amazonbot|applebot|facebookexternal|embedly|wget|curl\/|python-requests|go-http-client|scrapy|node-fetch|postmanruntime|dataprovider|screaming frog|previewbot|libwww|okhttp|adsbot|mediapartners|bingpreview/i;
 
+/** Platform the user-agent string claims, as a coarse family. */
+function claimedPlatform(ua) {
+  const s = String(ua || "").toLowerCase();
+  if (/iphone|ipad|ipod/.test(s)) return "ios";
+  if (/android/.test(s)) return "android";
+  if (/cros/.test(s)) return "cros";
+  if (/windows nt/.test(s)) return "windows";
+  if (/mac os x|macintosh/.test(s)) return "macos";
+  if (/linux|x11/.test(s)) return "linux";
+  return "";
+}
+
+/** Same family, read from navigator.platform instead of the user-agent string. */
+function reportedPlatform(platform) {
+  const s = String(platform || "").toLowerCase();
+  if (!s) return "";
+  if (/iphone|ipad|ipod/.test(s)) return "ios";
+  if (/android/.test(s)) return "android";
+  if (/cros/.test(s)) return "cros";
+  if (/win/.test(s)) return "windows";
+  if (/mac/.test(s)) return "macos";
+  if (/linux/.test(s)) return "linux";
+  return "";
+}
+
 /**
  * True for crawlers and headless browsers that still run JavaScript.
  * Used only to skip Clarity. The page itself still loads.
+ *
+ * The user-agent list below catches the crawlers that identify themselves. The checks
+ * after it catch the ones that do not: headless Chromium behind a proxy sends a stock
+ * desktop Chrome user-agent, so the only tells left are places where the runtime
+ * disagrees with that claim.
  */
 export function isLikelyBot() {
   if (typeof navigator === "undefined") return false;
   try {
     if (navigator.webdriver) return true;
+
     const ua = String(navigator.userAgent || "");
     if (!ua) return false;
     if (/HeadlessChrome/i.test(ua)) return true;
-    if (/\bCubot\b/i.test(ua)) return false;
-    return BOT_UA.test(ua);
+    if (!/\bCubot\b/i.test(ua) && BOT_UA.test(ua)) return true;
+
+    // Real browsers always report at least one preferred language.
+    if (Array.isArray(navigator.languages) && navigator.languages.length === 0) return true;
+
+    // A Windows user-agent served from a Linux container is the scraper signature.
+    // navigator.platform is deprecated and may be absent; only judge when both are known.
+    // "android" and "ios" are excluded: Chrome's desktop-site mode legitimately disagrees.
+    const claimed = claimedPlatform(ua);
+    const reported = reportedPlatform(navigator.platform);
+    const comparable = new Set(["windows", "macos", "linux", "cros"]);
+    if (comparable.has(claimed) && comparable.has(reported) && claimed !== reported) return true;
+
+    return false;
   } catch {
     return false;
   }
+}
+
+/**
+ * Pointer / keyboard / scroll events that only a present human produces.
+ *
+ * Clarity is started on the first of these rather than on page load. In the Dec 7-9
+ * sample, 62% of sessions were a single page under three seconds with zero clicks and no
+ * referrer — headless traffic that fires none of these, so it no longer consumes a
+ * recording. The cost is that a genuine instant bounce is not recorded either, which is
+ * a recording nobody watches.
+ */
+export const ENGAGEMENT_EVENTS = [
+  "pointerdown",
+  "pointermove",
+  "keydown",
+  "wheel",
+  "scroll",
+  "touchstart",
+];
+
+/**
+ * Run `callback` once, on the first sign of a real visitor.
+ *
+ * @param {() => void} callback
+ * @returns {() => void} Cleanup that detaches the listeners.
+ */
+export function onFirstEngagement(callback) {
+  if (typeof window === "undefined") return () => {};
+
+  let done = false;
+  const fire = () => {
+    if (done) return;
+    if (document.visibilityState === "hidden") return;
+    done = true;
+    detach();
+    callback();
+  };
+  const detach = () => {
+    for (const name of ENGAGEMENT_EVENTS) {
+      window.removeEventListener(name, fire, { capture: true });
+    }
+  };
+
+  for (const name of ENGAGEMENT_EVENTS) {
+    window.addEventListener(name, fire, { capture: true, passive: true });
+  }
+  return detach;
 }
 
 /** Stop Clarity if a prior marketing page already loaded the script. */

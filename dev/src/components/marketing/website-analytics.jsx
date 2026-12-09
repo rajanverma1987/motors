@@ -11,6 +11,7 @@ import {
   isLikelyBot,
   isPrivateAppPath,
   isSelfReferrer,
+  onFirstEngagement,
   sendGaPageView,
   stopClarityCollect,
   stopWebsiteAnalytics,
@@ -28,7 +29,7 @@ export default function WebsiteAnalytics() {
   const lastPageKey = useRef("");
   const privatePath = isPrivateAppPath(pathname);
   const clarityExcluded = isClarityExcludedPath(pathname);
-  const [recordClarity, setRecordClarity] = useState(false);
+  const [engaged, setEngaged] = useState(false);
 
   useEffect(() => {
     if (privatePath) {
@@ -38,14 +39,19 @@ export default function WebsiteAnalytics() {
     enableGoogleAnalytics();
   }, [privatePath]);
 
+  // Clarity starts on the first real interaction, not on page load. Headless scrapers
+  // request the page, run the scripts and leave without ever touching it, so they stop
+  // filling the recording quota. See onFirstEngagement.
   useEffect(() => {
-    if (clarityExcluded || isLikelyBot()) {
+    if (clarityExcluded) {
       stopClarityCollect();
-      setRecordClarity(false);
       return;
     }
-    setRecordClarity(true);
+    if (isLikelyBot()) return;
+    return onFirstEngagement(() => setEngaged(true));
   }, [clarityExcluded]);
+
+  const recordClarity = engaged && !clarityExcluded;
 
   useEffect(() => {
     if (privatePath) return;
