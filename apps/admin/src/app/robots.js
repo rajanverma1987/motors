@@ -1,6 +1,12 @@
-import { getPublicSiteUrl } from "@/lib/public-site-url";
-
-const baseUrl = getPublicSiteUrl();
+/**
+ * admin.3phaseflow.com serves the admin sign-in app and nothing a search engine
+ * should ever hold. It previously allowed "/" and advertised the MAIN site's
+ * sitemap, which both exposed the login surface to crawlers and made the admin
+ * host look like a second copy of the marketing site.
+ *
+ * No `host:` directive: Google does not support it (it is a Yandex extension)
+ * and the Search Console robots.txt report flags it as an unrecognised line.
+ */
 
 /** @type {import('next').MetadataRoute.Robots} */
 export default function robots() {
@@ -8,37 +14,8 @@ export default function robots() {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
-        disallow: [
-          "/api/",
-          "/dashboard",
-          "/dashboard/",
-          "/dashboards",
-          "/dashboards/",
-          "/admin",
-          "/admin/",
-          "/portal/",
-          "/invoice/",
-          "/quote/",
-          "/po/",
-          "/job-board",
-          "/Track",
-          "/iqwire",
-          "/time-clock/",
-        ],
-      },
-      {
-        userAgent: "Googlebot",
-        allow: "/",
-        disallow: ["/api/", "/dashboard", "/dashboard/", "/dashboards", "/dashboards/", "/admin", "/admin/"],
-      },
-      {
-        userAgent: "bingbot",
-        allow: "/",
-        disallow: ["/api/", "/dashboard", "/dashboard/", "/dashboards", "/dashboards/", "/admin", "/admin/"],
+        disallow: "/",
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl,
   };
 }

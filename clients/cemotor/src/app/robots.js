@@ -9,6 +9,5 @@ export default function robots() {
       userAgent: "*",
       disallow: "/",
     },
-    host: baseUrl,
   };
 }

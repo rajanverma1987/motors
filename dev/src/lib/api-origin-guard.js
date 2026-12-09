@@ -76,11 +76,8 @@ function buildAllowedApiHosts(request) {
     addHostVariants(allowed, hostFromUrlLike(entry));
   }
 
-  // Canonical + legacy domains still redirecting to 3phaseflow.com
   addHostVariants(allowed, "3phaseflow.com");
   addHostVariants(allowed, "admin.3phaseflow.com");
-  addHostVariants(allowed, "motorswinding.com");
-  addHostVariants(allowed, "iqmotorbase.com");
 
   return allowed;
 }

@@ -37,18 +37,6 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      {
-        source: "/:path*",
-        has: [{ type: "host", value: "(?:www\\.)?motorswinding\\.com" }],
-        destination: "https://3phaseflow.com/:path*",
-        permanent: true,
-      },
-      {
-        source: "/:path*",
-        has: [{ type: "host", value: "(?:www\\.)?iqmotorbase\\.com" }],
-        destination: "https://3phaseflow.com/:path*",
-        permanent: true,
-      },
       { source: "/motor-repair-near-me", destination: "/electric-motor-repair-near-me", permanent: true },
       { source: "/motor-repair-software", destination: "/motor-repair-shop-management-software", permanent: true },
       { source: "/motor-repair-shops", destination: "/electric-motor-repair-shops-listings", permanent: true },

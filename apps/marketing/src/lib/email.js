@@ -38,16 +38,6 @@ function escHtmlEmail(v) {
   return v == null ? "" : String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-/** Replace legacy brand domains in outgoing email HTML (templates, env URLs, DB content). */
-function sanitizeEmailBodyHtml(html) {
-  if (!html) return html;
-  return String(html)
-    .replace(/(?:https?:\/\/)?(?:www\.)?(?:motorswinding|iqmotorbase)\.com/gi, (match) =>
-      /^https?:\/\//i.test(match) ? "https://3phaseflow.com" : "3phaseflow.com"
-    )
-    .replace(/@(?:www\.)?(?:motorswinding|iqmotorbase)\.com/gi, "@3phaseflow.com");
-}
-
 /** 3PhaseFlow header for platform / admin emails (logo from brand wordmark). */
 function wrapPlatformBrandedHtml(bodyHtml) {
   const site = getPublicSiteUrl();
@@ -878,7 +868,6 @@ async function sendEmail(to, subject, html, options = {}) {
   const transport = options.transport || getTransporter();
   const from = options.from || fromEmail || process.env.SMTP_USER;
   const attachments = options.attachments;
-  const sanitizedHtml = sanitizeEmailBodyHtml(html);
   if (!transport) {
     console.error("[Email not configured] Set SMTP_USER and SMTP_PASS. To:", to, "Subject:", subject);
     return { ok: false, error: "Email not configured. Set SMTP_USER and SMTP_PASS." };
@@ -888,7 +877,7 @@ async function sendEmail(to, subject, html, options = {}) {
       from,
       to,
       subject,
-      html: sanitizedHtml,
+      html,
       ...(Array.isArray(options.cc) && options.cc.length ? { cc: options.cc.join(", ") } : {}),
       ...(attachments && attachments.length ? { attachments } : {}),
     });
@@ -1327,7 +1316,7 @@ export async function sendPayrollHoursWorkbookEmail({
       from: formatWorkspaceSmtpFrom(smtp.smtpFromName || shop, smtp.smtpFromEmail),
       to,
       subject,
-      html: sanitizeEmailBodyHtml(html),
+      html,
       attachments: [
         {
           filename: String(filename || "payroll-hours.xlsx"),

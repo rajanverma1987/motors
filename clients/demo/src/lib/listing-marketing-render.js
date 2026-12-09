@@ -1,4 +1,3 @@
-import { getPublicSiteUrl } from "@/lib/public-site-url";
 import { buildListingMarketingUnsubscribeUrl } from "@/lib/listing-marketing-unsubscribe";
 
 /**
@@ -19,11 +18,6 @@ export function renderListingMarketingHtml(html, ctx) {
     .replace(/\{\{unsubscribe_url\}\}/g, unsubscribeUrl)
     .replace(/\{\{watch_url\}\}/g, watchUrl)
     .replace(/\{\{#name\}\}([\s\S]*?)\{\{\/name\}\}/g, name ? "$1" : "");
-
-  const baseUrl = getPublicSiteUrl();
-  out = out
-    .replace(/https:\/\/(?:www\.)?(?:iqmotorbase|motorswinding)\.com\//gi, `${baseUrl}/`)
-    .replace(/(?:https?:\/\/)?(?:www\.)?(?:iqmotorbase|motorswinding)\.com\/?/gi, `${baseUrl}/`);
 
   if (unsubscribeUrl && !out.includes(unsubscribeUrl)) {
     out += `<p style="margin-top:2em;font-size:12px;color:#666">You received this because your business was contacted about listing on 3PhaseFlow. <a href="${unsubscribeUrl}">Unsubscribe</a> from these emails.</p>`;
