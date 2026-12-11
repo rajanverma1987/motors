@@ -263,22 +263,3 @@ export function evaluateBotRequest(headers, pathname) {
 
   return { blocked: false, reason: "" };
 }
-
-/** Per-IP ceiling for listing data paths — tighter than the sitewide flood limit. */
-export const LISTING_PATH_FLOOD_LIMIT = 90;
-
-/**
- * Ceiling for wanted crawlers.
- *
- * Googlebot crawls a 3,000-URL sitemap far faster than a human browses, so the normal
- * listing ceiling throttles it with 429s and slows indexing — which is the opposite of
- * what this site needs. Allowed crawlers get a much higher ceiling instead of no limit
- * at all, because the user-agent is only a claim and cannot be verified at the edge.
- */
-export const CRAWLER_FLOOD_LIMIT = 600;
-
-/** True when the user-agent claims to be a crawler we want to serve. */
-export function isAllowedCrawler(userAgent) {
-  const ua = String(userAgent || "").toLowerCase().trim();
-  return Boolean(ua) && matchesAny(ua, ALLOWED_CRAWLERS);
-}

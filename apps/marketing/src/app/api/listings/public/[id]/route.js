@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import Listing from "@/models/Listing";
-import { checkRateLimit } from "@/lib/rate-limit";
 import { toPublicListing } from "@/lib/listing-public-fields";
 
 function getParams(context) {
@@ -10,12 +9,8 @@ function getParams(context) {
     : Promise.resolve(context.params || {});
 }
 
-export async function GET(request, context) {
+export async function GET(_request, context) {
   try {
-    const { allowed } = await checkRateLimit(request, "listing-public-detail", 60);
-    if (!allowed) {
-      return NextResponse.json({ error: "Too many requests." }, { status: 429 });
-    }
     const params = await getParams(context);
     const id = params?.id;
     if (!id) {

@@ -45,10 +45,3 @@ export async function checkRateLimit(request, routeId, maxPerWindow = 10) {
   const remaining = Math.max(0, maxPerWindow - data.count);
   return { allowed, remaining };
 }
-
-/** Per-IP ceiling for page and API traffic. Does not apply when the client IP is unknown. */
-export async function checkFloodLimit(request, maxPerWindow) {
-  const key = getRateLimitClientKey(request, "flood");
-  if (key.endsWith(":unknown")) return { allowed: true, remaining: maxPerWindow };
-  return checkRateLimit(request, "flood", maxPerWindow);
-}
