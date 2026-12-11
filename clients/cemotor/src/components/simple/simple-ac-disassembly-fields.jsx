@@ -225,10 +225,10 @@ export default function SimpleAcDisassemblyFields({
               className={INPUT}
             />
           }
-          rightLabel="Shaft Management ODE"
+          rightLabel="Shaft Measurement ODE"
           rightControl={
             <SimpleDoubleClickTextEditInput
-              label="Shaft Management ODE"
+              label="Shaft Measurement ODE"
               value={v.rotorFitODE ?? ""}
               onChange={(next) => patch("rotorFitODE", next)}
               className={INPUT}
